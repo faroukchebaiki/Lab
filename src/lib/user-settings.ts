@@ -67,13 +67,21 @@ function normalizeUserKey(userId: string) {
 }
 
 export async function getUserProfileSettings(userId: string) {
-  const store = await readUserSettingsStore();
-  const key = normalizeUserKey(userId);
+  try {
+    const store = await readUserSettingsStore();
+    const key = normalizeUserKey(userId);
 
-  return {
-    ...defaultUserProfileSettings,
-    ...(store.users[key] ?? {}),
-  };
+    return {
+      ...defaultUserProfileSettings,
+      ...(store.users[key] ?? {}),
+    };
+  } catch (error) {
+    // A serverless deployment can have a read-only application filesystem.
+    // Profile settings are optional dashboard metadata, so they must not stop a
+    // successfully authenticated user from reaching the dashboard.
+    console.error("Unable to load local user profile settings:", error);
+    return defaultUserProfileSettings;
+  }
 }
 
 export async function saveUserProfileSettings(
