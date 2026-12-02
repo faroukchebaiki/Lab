@@ -141,8 +141,10 @@ export function LoginForm({
       }
 
       toast.success("Signed in.");
-      router.push("/dashboard");
-      router.refresh();
+      // Use a document navigation so the server receives the session cookie on
+      // the first dashboard request. Client navigation can race the auth cookie
+      // update and send the user straight back to this form.
+      window.location.assign("/dashboard");
     } catch (error) {
       toast.error(getErrorMessage(error, "Unable to sign in."));
     } finally {
@@ -326,7 +328,12 @@ export function LoginForm({
         <CardContent>
           {view === "sign-in" ? (
             <>
-              <form action={handleSignIn}>
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void handleSignIn(new FormData(event.currentTarget));
+                }}
+              >
                 <FieldGroup>
                   <Field>
                     <FieldLabel htmlFor="email">Email</FieldLabel>
